@@ -59,7 +59,8 @@ body {
 .live-workspace .strip-stack--v32b .zone-recent-block,
 .live-workspace .strip-stack--v32b .zone-forecast-block {
   min-width: 0;
-  overflow: hidden;
+  /* visible so the key, DAQI legend and ERG credit (absolutely placed under each card) stay on the page */
+  overflow: visible;
 }
 .live-workspace .strip-stack--v32b .zone-forecast .zone-main--days,
 .live-workspace .strip-stack--v32b .zone-forecast .day-panel {
@@ -353,3 +354,68 @@ body {
 .calc-card__steps li {
   margin-bottom: 4px;
 }
+
+.calc-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -18px;
+}
+.calc-switch button {
+  appearance: none;
+  border: 1px solid #c5cedb;
+  background: #fff;
+  color: #1a2030;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.calc-switch button[aria-selected="true"] {
+  background: #1a3c6e;
+  border-color: #1a3c6e;
+  color: #fff;
+}
+.calc-switch button:focus-visible {
+  outline: 2px solid #1a3c6e;
+  outline-offset: 2px;
+}
+
+.calc-card--wide { grid-column: 1 / -1; }
+.calc-card__text {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #3d4658;
+  white-space: pre-line;
+}
+.calc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin: 4px 0 10px;
+}
+.calc-table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.calc-table th {
+  text-align: left;
+  font-weight: 500;
+  color: #8a929e;
+  padding: 0 8px 4px 0;
+  border-bottom: 1px solid #e4e7ec;
+}
+.calc-table td {
+  padding: 4px 8px 4px 0;
+  color: #3d4658;
+  border-bottom: 1px solid #f0f2f5;
+  font-variant-numeric: tabular-nums;
+}
+.calc-table td:last-child,
+.calc-table th:last-child { text-align: right; padding-right: 0; }

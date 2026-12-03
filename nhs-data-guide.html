@@ -146,6 +146,19 @@
     .callout strong { color: #1a2030; }
     .section .callout { background: #f8f9fb; }
 
+    blockquote {
+      margin: 12px 0 20px;
+      padding: 12px 16px;
+      border-left: 3px solid #1a4a78;
+      background: #f8f9fb;
+      color: #3d4658;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    blockquote p { margin: 0 0 8px; }
+    blockquote p:last-child { margin: 0; }
+    blockquote cite { font-style: normal; font-size: 12px; color: #5a6478; }
+
     pre {
       background: #1a2030;
       color: #e8ecf2;
@@ -430,31 +443,6 @@
     }
     .refs a { color: #1a4a78; }
 
-    details.appendix {
-      background: #fff;
-      border: 1px solid #d0d6e0;
-      border-radius: 12px;
-      padding: 16px 22px 20px;
-      margin: 0 0 28px;
-    }
-    details.appendix > summary {
-      cursor: pointer;
-      font-size: 15px;
-      font-weight: 600;
-      color: #1a2030;
-      list-style: none;
-    }
-    details.appendix > summary::-webkit-details-marker { display: none; }
-    details.appendix > summary::after {
-      content: "Show";
-      float: right;
-      font-size: 12px;
-      font-weight: 500;
-      color: #1a4a78;
-    }
-    details.appendix[open] > summary::after { content: "Hide"; }
-    details.appendix .appendix-body { margin-top: 16px; }
-
     @media (max-width: 640px) {
       body { padding: 32px 16px 64px; }
       .section { padding: 20px 16px 24px; }
@@ -471,6 +459,7 @@
       <a href="live.html" class="site-nav__link">Live Today calc</a>
       <a href="nhs-data-guide.html" class="site-nav__link site-nav__link--active" aria-current="page">NHS data integration guide</a>
       <a href="rr-findings.html" class="site-nav__link">Long-term risk findings</a>
+      <a href="trl6.html" class="site-nav__link">TRL 6</a>
       <a href="/__logout" class="site-nav__link site-nav__link--sign-out">Sign out</a>
     </div>
   </nav>
@@ -528,7 +517,7 @@
           <tr>
             <td>Multi-hour range (seed / backfill)</td>
             <td><code>…/exposure/london/coords</code><br>
-              Params: <code>key</code>, <code>lat</code>, <code>lng</code>, <code>species=no2,pm10,pm25,o3</code>, <code>from</code>, <code>to</code> (ISO UTC)</td>
+              Params: <code>key</code>, <code>lat</code>, <code>lng</code>, <code>species=no2,pm10,pm25,o3</code>, <code>from</code>, <code>to</code> (ISO UTC), <code>weighted=true</code></td>
           </tr>
           <tr>
             <td>Single hour (ongoing hourly cron)</td>
@@ -543,6 +532,8 @@
           </tr>
         </tbody>
       </table>
+
+      <p>Always send <code>weighted=true</code>: it bilinearly interpolates between surrounding grid points, which is the correct value for a location. Without it the service returns the raw grid-cell value wherever the point sits in the cell.</p>
 
       <p>Each hourly record includes:</p>
       <ul>
@@ -808,14 +799,32 @@ o3DayIndex = max( daqiIndex(roundOnce(rolling8h[h])) for valid windows in local 
       <h3>What “current” means</h3>
       <ul>
         <li><strong>NO₂</strong> — index of the <strong>latest complete UK-local hour only</strong>. A high reading three hours ago leaves the current hour unaffected. NO₂ has no separate trigger table.</li>
-        <li><strong>PM₂.₅ / PM₁₀</strong> — from UK midnight, run triggers on consecutive hours. An activated trigger <strong>stays</strong> until a <strong>higher</strong> partial-day mean replaces it (from 19:00) or midnight clears it. Falling hours alone leave the trigger in place.</li>
-        <li><strong>O₃</strong> — same persistence; measurement that can supersede is the <strong>current rolling 8-hour</strong> index (only if higher). Clear after ~four hours without a continuing trigger, or at midnight.</li>
+        <li><strong>PM₂.₅ / PM₁₀</strong> — from UK midnight, run triggers on consecutive hours. An activated trigger <strong>stays</strong> until a <strong>higher</strong> partial-day mean replaces it (from 19:00) or midnight clears it. Falling hours leave an active trigger in place. With <strong>no trigger active</strong>, including a falling hour, the index is the latest complete hour, rounded once and read against the DAQI bands.</li>
+        <li><strong>O₃</strong> — same persistence; measurement that can supersede is the <strong>current rolling 8-hour</strong> index (only if higher). Clear after ~five hours without a continuing trigger, or at midnight.</li>
       </ul>
+      <p>
+        <strong>O₃ trigger duration (COMEAP Annex 9):</strong> once activated at hour <em>t</em>, the trigger remains valid for five hours (<em>t</em>+1 through <em>t</em>+5). If no new trigger fires in that window, the active index clears after five consecutive quiet hours (or at UK midnight).
+      </p>
+      <blockquote>
+        <p>During episodes there is typically a lag of around 4 hours between a peak in hourly mean exposure and the peak value of the 8-hour mean. The triggers for O₃ have been designed to indicate that exposure to this air pollutant is taking place such that O₃ levels may reach the Moderate or High band within the next 5 hours (t+1 to t+5). An episode is then categorically determined by the banding system based on the 8-hour mean. Once a trigger has been activated it remains valid for 5 hours. The 8-hour exposure is a definitive measure of the air quality band for Moderate or above, and this takes precedent over the trigger results.</p>
+        <p><cite>COMEAP, <a href="https://assets.publishing.service.gov.uk/media/5a749a66e5274a44083b8003/COMEAP_review_of_the_uk_air_quality_index.pdf">Review of the UK Air Quality Index</a> (2011), Annex 9.</cite></p>
+      </blockquote>
 
       <h3>How a trigger activates</h3>
       <p>
-        Two consecutive hourly means, rising: first hour ≥ trigger threshold for an index level, second hour ≥ first.
+        Two consecutive hourly means, flat or rising: first hour ≥ trigger threshold for an index level, second hour ≥ first.
+        A lower second hour does not start a trigger.
         Triggers are for Today only; past days (−3d/−2d/−1d) use completed-day statistics instead.
+      </p>
+      <h3>No trigger active</h3>
+      <p>
+        For PM₂.₅ and PM₁₀, the index is then the latest complete hour. Round once (exact .5 upward) and compare with the DAQI bands.
+        Example: 00:00–01:00 at 12.3 µg/m³ and 01:00–02:00 at 9.4 µg/m³. At 02:00, with no trigger active, round 9.4 to 9. That is index 1 for both pollutants (PM₂.₅ index 2 starts at 12; PM₁₀ index 2 starts at 17).
+      </p>
+      <p>
+        COMEAP’s 2011 review (Annex 9) defines the rising-pair trigger so Moderate, High and Very High can be flagged before the daily mean is known. It does not set the index for hours when no trigger has fired.
+        Defra’s <a href="https://uk-air.defra.gov.uk/reports/cat14/1304251155_Update_on_Implementation_of_the_DAQI_April_2013_Final.pdf">April 2013 update</a> leaves that display open and describes a 24-hour running mean for PM until a valid daily mean is available.
+        This integration uses the latest complete hour, as above.
       </p>
 
       <h3>Trigger threshold sources</h3>
@@ -858,11 +867,12 @@ o3DayIndex = max( daqiIndex(roundOnce(rolling8h[h])) for valid windows in local 
       <h3>PM — superseding with a partial-day mean</h3>
       <p>
         From UK midnight, use triggers.
+        With no trigger active, use the latest complete hour against the DAQI bands.
         From UK <strong>19:00</strong>, mean hours <strong>00:00–18:00</strong> (75% capture), round once, map to an index.
         Replace the trigger <strong>only if that index is higher</strong>. Extend the mean as later hours complete.
         Clear at UK midnight.
       </p>
-      <div class="formula">pmTodayIndex = max(activeTriggerIndex, daySoFarIndex)  // daySoFar from 19:00; replace only if higher</div>
+      <div class="formula">pmTodayIndex = active trigger, or the latest hour’s DAQI when none is active. From 19:00 a higher day-so-far index can replace it.</div>
 
       <h3>O₃ — superseding with rolling 8-hour</h3>
       <div class="formula">o3TodayIndex = max(activeTriggerIndex, rolling8hIndex)</div>
@@ -933,10 +943,9 @@ o3DayIndex = max( daqiIndex(roundOnce(rolling8h[h])) for valid windows in local 
     </section>
 
     <!-- ========== APPENDIX ========== -->
-    <details class="appendix" id="daqi-shared">
-      <summary>Shared DAQI reference — rounding, thresholds, colours</summary>
-      <div class="appendix-body">
-        <p>Used by <a href="#previous-days">Previous days</a> and <a href="#today">Today</a>.</p>
+    <section class="section" id="daqi-shared">
+      <h2>Shared DAQI reference</h2>
+      <p>Rounding, thresholds and colours. Used by <a href="#previous-days">Previous days</a> and <a href="#today">Today</a>.</p>
 
         <h3>Rounding</h3>
         <p>
@@ -978,8 +987,7 @@ o3DayIndex = max( daqiIndex(roundOnce(rolling8h[h])) for valid windows in local 
             <tr><td>—</td><td>Inactive</td><td><code>#eceef2</code></td><td><span style="display:inline-block;width:28px;height:14px;border-radius:3px;background:#eceef2;vertical-align:middle;border:1px solid #d0d6e0"></span></td></tr>
           </tbody>
         </table>
-      </div>
-    </details>
+    </section>
 
     <div class="callout">
       <strong>Widget header:</strong> title

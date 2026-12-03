@@ -1,0 +1,291 @@
+/* TRL 6 evidence page — architecture plus the live calculation */
+
+.trl-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1a4a78;
+}
+
+.trl-doc {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.trl-section {
+  margin: 0 0 36px;
+}
+
+.trl-section h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 600;
+  color: #1a2030;
+}
+
+.trl-lead {
+  margin: 0 0 18px;
+  max-width: 760px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #3d4654;
+}
+
+.flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1.15fr) 132px minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow__step {
+  background: #fff;
+  border: 1px solid #c8d0dc;
+  border-radius: 10px;
+  padding: 16px 16px 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.flow__step--us {
+  border-color: #1a4a78;
+  box-shadow: 0 0 0 3px rgba(26, 74, 120, 0.12);
+}
+
+.flow__n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: #1a4a78;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.flow__step h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1a2030;
+}
+
+.flow__step p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #3d4654;
+}
+
+.flow__link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 4px;
+  text-align: center;
+}
+
+.flow__link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid #b7c3d0;
+}
+
+.flow__go,
+.flow__back {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #1a4a78;
+  white-space: nowrap;
+  background: #e4e7ec;
+  position: relative;
+  z-index: 1;
+  padding: 0 3px;
+}
+
+.flow__arrow {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.flow__back {
+  font-weight: 500;
+  color: #4a6278;
+}
+
+.flow-return {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #c8d0dc;
+  border-left: 4px solid #1a4a78;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #3d4654;
+}
+
+.flow-return strong {
+  color: #1a2030;
+}
+
+.trl-caption {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #6a7385;
+}
+
+.payload {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payload li {
+  background: #fff;
+  border: 1px solid #c8d0dc;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.payload h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a2030;
+}
+
+.payload p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #4a5568;
+}
+
+.trl-live h2 {
+  margin-bottom: 8px;
+}
+
+.trl-page .hour-hist-scroll {
+  max-height: none;
+  overflow: visible;
+}
+
+@media (max-width: 900px) and (not print) {
+  .flow {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .flow__link {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 2px 4px 2px 28px;
+  }
+
+  .payload {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm 12mm 14mm;
+  }
+
+  .site-nav {
+    display: none !important;
+  }
+
+  .flow__go,
+  .flow__back {
+    background: #fff;
+  }
+
+  body {
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .trl-doc,
+  .page-hd,
+  .live-workspace {
+    max-width: none;
+  }
+
+  .trl-live {
+    break-before: page;
+  }
+
+  /* Lay the widget out at its screen width, then scale it onto the page. */
+  #widget-root {
+    width: 1120px;
+    zoom: 0.9;
+  }
+
+  .live-workspace .strip-stack--v32b .zone-long-block,
+  .live-workspace .strip-stack--v32b .zone-recent-block,
+  .live-workspace .strip-stack--v32b .zone-forecast-block {
+    overflow: visible;
+  }
+
+  .flow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1.15fr) 132px minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .flow__link {
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: 0 4px;
+  }
+
+  .payload {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .flow__step,
+  .payload li,
+  .live-workspace #widget-root .aq-strip {
+    break-inside: avoid;
+  }
+
+  .hour-hist-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .calc-card {
+    break-inside: auto;
+  }
+
+  .calc-card__hd,
+  .calc-card h4 {
+    break-after: avoid;
+  }
+}

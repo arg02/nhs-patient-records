@@ -4,15 +4,34 @@ Open work for the air quality patient-record prototypes. Not a commitment schedu
 
 ---
 
+## Next session (from 2 Dec 2026)
+
+**On localhost (3 Dec 2026), not deployed.** [live.html](live.html) Long-term panel is the HRAPIE-2 risk-ratio chart (`js/long-term-risk.js`). PM₁₀ is off. Below the WHO guideline the bar sits under the line with no percentage. Above it, bar height is the % higher long-term mortality than air at the guideline, on one shared scale, with 95% CI whiskers. Four buttons under the widget open Long-term, Recent, Today and Forecast workings. Concept 3.2b pages still use the × WHO chart.
+
+Ozone uses the annual mean already on the feed (`value`), scored the same way as PM₂.₅ and NO₂. A peak-season figure is still the preferred ozone metric, but how it will be provided (a new field, or a GET parameter on the exposure URL) is undecided, so the bar is shown from the annual value for now.
+
+---
+
 ## Research & clinical framing
 
 ### Relative risk (RR) / concentration–response functions
 
-**Findings page (Oct 2026):** [rr-findings.html](rr-findings.html). Decisions listed on the page: panel format (Option A risk scale vs Option B × WHO + risk label), ozone peak-season source and interim treatment, PM₁₀ split bar, NO₂ coefficient, absolute-risk example.
+**Findings page (Oct 2026):** [rr-findings.html](rr-findings.html), built from [docs/HANDOFF-rr-annual-findings.md](docs/HANDOFF-rr-annual-findings.md). Proposed panel: one relative risk scale (PM₂.₅, NO₂, O₃ respiratory); PM₁₀ off the Long-term panel; below the WHO guideline the bar sits under the line with no % (HRAPIE-2 §1.3.3 counterfactual). Still open on the page: risk scale on the panel vs µg/m³ only, ozone peak-season source and interim treatment, combined PM₂.₅ + NO₂ figure, UK (COMEAP) alignment, absolute risk on the panel.
 
-**Newer evidence to weigh (found Oct 2026):** Kasdagli et al. 2024 ([doi:10.3389/ijph.2024.1607676](https://doi.org/10.3389/ijph.2024.1607676)), the update of the WHO NO₂/O₃ review, gives NO₂ all-cause **1.05 (1.03–1.07)** per 10 µg/m³ (vs 1.02 in WHO 2021) and peak-season ozone **1.01 (0.97–1.04)**, low certainty.
+**Decided (9 Oct 2026):**
+- RRs = WHO Europe **HRAPIE-2** (Nov 2025, [ISBN 9789289062633](https://www.who.int/europe/publications/i/item/9789289062633)), long-term per 10 µg/m³: PM₂.₅ **1.10** (1.06–1.13), PM₁₀ **1.08** (1.05–1.11, only when PM₂.₅ unavailable), NO₂ **1.05** (1.03–1.07), all natural mortality, List A. WHO 2021 figures kept on the page for reference. HRAPIE-2 does not state it replaces WHO 2021 CRFs; it updates HRAPIE 2013 using updated WHO-AQG reviews (Orellano 2024, Kasdagli 2024).
+- Ozone: compute **peak season** (Apr–Sep mean of daily max 8-hour) vs WHO 60; apply HRAPIE-2's **1.05 (1.02–1.08)**, which is **respiratory mortality only** (List B+), derived on the **annual mean of daily max 8-hour**. Caveat on screen. Station check: annual daily-max-8h runs 15–20% below peak season (HP1 2025: 74.0 vs 85.0). Kasdagli Data Sheet 1: Turner 2016 and Lim 2019 (70% of the 1.05 weight) used annual daily-max-8h and also reported similar warm-season respiratory RRs.
+- Combining: HRAPIE-2 allows PM₂.₅ + NO₂ only via Chen et al. 2024 adjusted RRs (PM₂.₅ 1.0304 per 5, NO₂ 1.0374 per 10, multiplied); ozone added only as sensitivity analysis; never PM₂.₅ with PM₁₀.
 
-**Status:** Open — needs follow-up design decision.
+**Still to check:** Lipsett 2011 (21% of the ozone 1.05 weight) — which daily metric its monthly ozone averages used; whether COMEAP has responded to HRAPIE-2.
+
+**Status:** Risk-ratio panel is on the localhost live page (3 Dec 2026, not deployed). Ozone currently uses the annual mean on the feed. See **Next session** at the top. The comparison itself is in the airbase-analysis canvas `concentration-response-comparison.canvas.tsx` and below.
+
+At **1.3×** the figure the long-term chart uses, long-term all-cause mortality versus air at the guideline is about **+1.2% for PM₂.₅** (1.08 per 10 µg/m³) and **+0.7% for NO₂** (COMEAP unadjusted 1.023 per 10). PM₁₀ at 1.3× is about **+1.8%**, but that mass includes PM₂.₅, so it is not an extra score. **Ozone at 1.3× (78 vs 60) is about +1.8%** with the WHO 2021 coefficient 1.01 (1.00–1.02) per 10 µg/m³ peak-season daily maximum 8-hour mean (Huangfu & Atkinson 2020); CI about 0–3.6%, moderate certainty, and COMEAP does not quantify long-term ozone mortality. Show it, labelled as the weakest evidence. Do not add the pollutant percents. Per µg/m³, PM₂.₅ is the steepest (about 0.8%), then NO₂ (0.2%), then ozone (0.1%).
+
+**Ozone data caveat:** `WHO_ANNUAL.o3 = 60` is the peak-season guideline (highest six-month mean of daily maximum 8-hour ozone). The exposure API `value` is an annual mean, which runs lower than the peak-season metric, so the current ozone bar understates ozone against WHO. Needs a peak-season value (from hourly data or the model) before ozone is scored. Checked with AURN 2025 (`aq-model-testing/R/o3_peak_season_check.R`): Honor Oak Park annual mean of hours 56.6 vs WHO peak season (Apr–Sep) 85.0; Marylebone Road 34.3 vs 53.5. Peak season ran about 1.5× the annual mean at both sites. The exposure service gave 46.3 and 34.4 (2022 map), so Honor Oak Park reads 0.77× WHO from the service but 1.42× from the station.
+
+**Linearity:** WHO and COMEAP quantify log-linearly (+10 µg/m³ PM₂.₅ ≈ +8.0%, +5 ≈ +3.9%). Both note indications of a supralinear curve, steeper per µg near clean air; COMEAP 2022 ¶37 judged the evidence insufficient to change the linear assumption. Source quotes are in the canvas and in airbase-analysis `docs/health-interpretation-swan-draw-dock.md`.
 
 Epidemiology and WHO/COMEAP health-risk methods express long-term mortality/morbidity associations as **relative risk (or CRF) per µg/m³** (typically per 10 µg/m³), not as multipliers of the WHO guideline. “× WHO” is a useful exceedance signal, but it is **not** the unit used in concentration–response evidence.
 
@@ -130,7 +149,7 @@ Normative spec: [nhs-data-guide.html](nhs-data-guide.html). **Today** is largely
 | **Done** | PM partial-day supersede from **19:00** (00:00–18:00), not hour 18 | §Today PM | `applyHour()` uses `hour > 18` + `partialDayMean(..., 18)` |
 | **Medium** | O₃ fetch buffer ≥7h before −3d midnight for early windows | §Getting data | Seed `hoursNeeded()` starts at −3d hour 0 |
 | **Low** | DST day length (23/25 h) for capture denominators | §Previous days | Fixed 24-slot arrays |
-| **Intentional** | Today PM/O₃ fallback to latest-hour when no trigger yet | — | `today-calc.js` ~267–273; prototype simplification |
+| **Documented** | Today PM, no trigger active (including a falling hour): latest complete hour vs DAQI bands | §Today “No trigger active” | `today-calc.js` fallback. COMEAP Annex 9 does not set this index. Defra 2013 describes a 24-hour running mean for PM instead |
 
 ---
 

@@ -10,10 +10,11 @@ import {
   todayCardHtml,
   todayHourlyCardHtml,
   combinedLaddersCardHtml,
-} from './widget-render.js?v=33';
+} from './widget-render.js?v=34';
 import { whoAnnualChartAligned } from './who-chart-v31.js?v=6';
 import { whoAnnualChartV32 } from './who-chart-v32.js?v=8';
 import { whoAnnualChartV32A, whoAnnualChartV32B, whoAnnualChartV32C, pollutantKeyStripAlignedHtml } from './who-chart-v32a.js?v=7';
+import { longTermRiskChartHtml, longTermRiskKeyHtml } from './long-term-risk.js?v=3';
 import { ergCreditHtml } from './erg-credit.js?v=2';
 import { whoAnnualChartV33 } from './who-chart-v33.js?v=7';
 import { whoAnnualChartV34 } from './who-chart-v34.js?v=1';
@@ -147,20 +148,26 @@ export function createStackWidgetV32(data, { species = DEFAULT_SPECIES } = {}) {
 }
 
 /** 3.2a / 3.2b — coloured ratios, pollutant key below long-term, ERG credit bottom-right */
-function updateStackV32Variant(strip, data, species = DEFAULT_SPECIES, { variant = 'a' } = {}) {
+function updateStackV32Variant(strip, data, species = DEFAULT_SPECIES, { variant = 'a', longTerm = 'who' } = {}) {
   const year = data.annualYear ?? 2022;
+  const useRisk = variant === 'b' && longTerm === 'risk';
   const longChart = variant === 'b' ? whoAnnualChartV32B : whoAnnualChartV32A;
-  const keyHtml = pollutantKeyStripAlignedHtml({
-    labelStyle: variant === 'a' ? 'chemical' : 'descriptive',
-  });
+  const keyHtml = useRisk
+    ? longTermRiskKeyHtml()
+    : pollutantKeyStripAlignedHtml({
+      labelStyle: variant === 'a' ? 'chemical' : 'descriptive',
+    });
   const ergLogo = variant === 'a' ? 'lightBlue' : 'blue';
+  const longBody = useRisk
+    ? longTermRiskChartHtml(data.annual)
+    : longChart(data.annual);
 
   strip.querySelector('[data-long]').innerHTML = `
     <div class="zone-label-stack">
       <div class="zone-label">Long-term</div>
       <div class="zone-year">(${year})</div>
     </div>
-    <div class="zone-main">${longChart(data.annual)}</div>
+    <div class="zone-main">${longBody}</div>
   `;
   strip.querySelector('[data-long-key]').innerHTML = keyHtml;
   const recentEl = strip.querySelector('[data-recent]');
@@ -222,11 +229,13 @@ export function createStackWidgetV32A(data, { species = DEFAULT_SPECIES } = {}) 
   return strip;
 }
 
-/** 3.2b — side WHO values, DAQI-style pollutant key, dark-blue ERG logo */
-export function createStackWidgetV32B(data, { species = DEFAULT_SPECIES } = {}) {
+/** 3.2b — side WHO values, DAQI-style pollutant key, dark-blue ERG logo.
+ *  longTerm: 'risk' swaps the × WHO chart for the HRAPIE-2 panel (live page only). */
+export function createStackWidgetV32B(data, { species = DEFAULT_SPECIES, longTerm = 'who' } = {}) {
   const strip = shellV32A(data, ZONES_V32A, 'b');
-  updateStackV32Variant(strip, data, species, { variant: 'b' });
-  strip._update = () => updateStackV32Variant(strip, data, species, { variant: 'b' });
+  const opts = { variant: 'b', longTerm };
+  updateStackV32Variant(strip, data, species, opts);
+  strip._update = () => updateStackV32Variant(strip, data, species, opts);
   return strip;
 }
 

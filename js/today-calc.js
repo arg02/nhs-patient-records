@@ -169,17 +169,18 @@ export function applyHour(state, hourSample) {
         current: curr,
       });
     } else if (sp === 'o3' && triggers.o3?.index != null) {
+      // COMEAP Annex 9: trigger valid t+1..t+5; clear after 5 consecutive quiet hours (reset on new trigger).
       triggers.o3.quietHours = (triggers.o3.quietHours || 0) + 1;
-      if (triggers.o3.quietHours >= 4) {
+      if (triggers.o3.quietHours >= 5) {
         steps.push({
           kind: 'o3-clear',
-          text: `O₃ ~4 quiet hours without a new trigger — cleared active index ${triggers.o3.index}.`,
+          text: `O₃ ~5 quiet hours without a new trigger — cleared active index ${triggers.o3.index}.`,
         });
         triggers.o3 = { index: null, sinceHour: null, sinceGmt: null, quietHours: 0 };
       } else {
         steps.push({
           kind: 'o3-quiet',
-          text: `O₃ no new trigger; quiet hour ${triggers.o3.quietHours}/4 (active ${triggers.o3.index}).`,
+          text: `O₃ no new trigger; quiet hour ${triggers.o3.quietHours}/5 (active ${triggers.o3.index}).`,
           index: triggers.o3.index,
         });
       }

@@ -192,8 +192,9 @@ function formatCoordTimestamp(date) {
 }
 
 /**
- * Multi-hour → /coords?from&to
+ * Multi-hour → /coords?from&to&weighted=true
  * Single hour → /coord?timestamp&weighted=true
+ * weighted=true = bilinear interpolation to the point; without it the service returns the raw grid cell.
  */
 async function fetchExposure(from, to, { singleHour = false } = {}) {
   const key = process.env.EXPOSURE_API_KEY;
@@ -206,9 +207,9 @@ async function fetchExposure(from, to, { singleHour = false } = {}) {
   url.searchParams.set('lng', String(lng));
   // Match service examples (uppercase species list)
   url.searchParams.set('species', singleHour ? 'NO2,PM10,PM25,O3' : 'no2,pm10,pm25,o3');
+  url.searchParams.set('weighted', 'true');
   if (singleHour) {
     url.searchParams.set('timestamp', formatCoordTimestamp(from));
-    url.searchParams.set('weighted', 'true');
   } else {
     url.searchParams.set('from', from.toISOString());
     url.searchParams.set('to', to.toISOString());

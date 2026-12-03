@@ -2,7 +2,7 @@
   "name": "nhs-patient-records-functions",
   "description": "Password gate for Firebase Hosting (siteGate)",
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "main": "index.js",
   "private": true,

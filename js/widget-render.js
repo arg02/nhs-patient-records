@@ -529,11 +529,11 @@ function dayStackHtml(items, { ladders = false, circles = false, dividerBeforeTo
 }
 
 function dayLadderLevel(day, species) {
-  // Today uses trigger / latest-hour overall index when provided by live calc
+  // Today: highest of the four current indexes (latest hour / active trigger).
   if (day.offset === 0 && day.todayMeta?.level != null) return day.todayMeta.level;
-  // Past days from live store: per-pollutant index when available
-  if (day.pollutantIndices?.[species] != null) return day.pollutantIndices[species];
+  // Previous days: highest completed-day index across the four pollutants.
   if (day.offset > 0 && day.overallLevel != null) return day.overallLevel;
+  if (day.pollutantIndices?.[species] != null) return day.pollutantIndices[species];
   return daqiLevel(day.daily?.[species], species);
 }
 

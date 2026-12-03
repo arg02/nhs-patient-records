@@ -9,7 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/aq-widget.css?v=80">
   <link rel="stylesheet" href="css/site-nav.css">
-  <link rel="stylesheet" href="css/live-demo.css?v=7">
+  <link rel="stylesheet" href="css/live-demo.css?v=9">
+  <link rel="stylesheet" href="css/long-term-risk.css?v=2">
 </head>
 <body>
   <nav class="site-nav" aria-label="Prototype navigation">
@@ -20,6 +21,7 @@
       <a href="live.html" class="site-nav__link site-nav__link--active" aria-current="page">Live Today calc</a>
       <a href="nhs-data-guide.html" class="site-nav__link">NHS data integration guide</a>
       <a href="rr-findings.html" class="site-nav__link">Long-term risk findings</a>
+      <a href="trl6.html" class="site-nav__link">TRL 6</a>
       <a href="/__logout" class="site-nav__link site-nav__link--sign-out">Sign out</a>
     </div>
   </nav>
@@ -40,10 +42,31 @@
 
   <div class="live-workspace">
     <div id="widget-root"></div>
-    <section class="calc-section" aria-labelledby="calc-heading">
+    <div class="calc-switch" role="tablist" aria-label="Which calculation to show">
+      <button type="button" role="tab" id="tab-long" data-calc="long" aria-controls="panel-long" aria-selected="false">Long-term</button>
+      <button type="button" role="tab" id="tab-recent" data-calc="recent" aria-controls="panel-recent" aria-selected="false">Recent</button>
+      <button type="button" role="tab" id="tab-today" data-calc="today" aria-controls="panel-today" aria-selected="true">Today</button>
+      <button type="button" role="tab" id="tab-forecast" data-calc="forecast" aria-controls="panel-forecast" aria-selected="false">Forecast</button>
+    </div>
+    <section class="calc-section" id="panel-long" role="tabpanel" aria-labelledby="tab-long" hidden>
+      <h2>How Long-term was calculated</h2>
+      <p class="calc-intro" id="long-intro"></p>
+      <div class="calc-grid" id="long-grid"></div>
+    </section>
+    <section class="calc-section" id="panel-recent" role="tabpanel" aria-labelledby="tab-recent" hidden>
+      <h2>How Recent was calculated</h2>
+      <p class="calc-intro">Each ladder is the highest completed-day index across PM₂.₅, PM₁₀, NO₂ and O₃. PM needs at least 75% of the hours. NO₂ uses the highest hourly index. Ozone uses the highest rolling 8-hour mean.</p>
+      <div class="calc-grid" id="recent-grid"></div>
+    </section>
+    <section class="calc-section" id="panel-today" role="tabpanel" aria-labelledby="tab-today">
       <h2 id="calc-heading">How Today was calculated</h2>
       <p class="calc-intro" id="calc-intro"></p>
       <div class="calc-grid" id="calc-grid"></div>
+    </section>
+    <section class="calc-section" id="panel-forecast" role="tabpanel" aria-labelledby="tab-forecast" hidden>
+      <h2>How Forecast was calculated</h2>
+      <p class="calc-intro">The Forecast ladder uses the London Air Future band for this location.</p>
+      <div class="calc-grid" id="forecast-grid"></div>
     </section>
   </div>
 
@@ -72,7 +95,8 @@
   </script>
   <script src="js/inactivity-logout.js?v=2" defer></script>
   <script type="module">
-    import { createStackWidgetV32B } from './js/stack-widget.js?v=56';
+    import { createStackWidgetV32B } from './js/stack-widget.js?v=59';
+    import { longTermWorkingsHtml } from './js/long-term-risk.js?v=3';
     import {
       buildLiveDemoBundle,
       formatHourLabel,
@@ -81,9 +105,11 @@
       hourlyLineChartHtml,
       hourHistoryTableHtml,
       bindHourlyLineCharts,
+      recentWorkingsHtml,
+      forecastWorkingsHtml,
       UG_M3,
       formatUgDisplay,
-    } from './js/live-demo.js?v=14';
+    } from './js/live-demo.js?v=18';
     import { daqiColor } from './js/air-quality.js?v=14';
 
     const metaEl = document.getElementById('live-meta');
@@ -180,7 +206,7 @@
     const store = await loadLiveStore();
     const bundle = buildLiveDemoBundle(store);
 
-    rootEl.appendChild(createStackWidgetV32B(bundle.widgetData));
+    rootEl.appendChild(createStackWidgetV32B(bundle.widgetData, { longTerm: 'risk' }));
 
     const { summary, pollutantPanels } = bundle;
     const dataLabel = summary.dataHour != null && store.todayDay?.hourMeta?.[summary.dataHour]?.gmtTimestamp
@@ -206,6 +232,38 @@
     introEl.textContent = `Overall Today DAQI ${summary.todayLevel} = max(PM₂.₅ ${pollutantPanels[0].todayIndex}, PM₁₀ ${pollutantPanels[1].todayIndex}, NO₂ ${pollutantPanels[2].todayIndex}, O₃ ${pollutantPanels[3].todayIndex}). Panel times are GMT (API timestamps); day files still keyed by UK calendar date.`;
     gridEl.innerHTML = pollutantPanels.map(panelHtml).join('');
     bindHourlyLineCharts(gridEl);
+
+    const longTerm = longTermWorkingsHtml({
+      annual: bundle.widgetData.annual,
+      annualYear: bundle.widgetData.annualYear,
+    });
+    document.getElementById('long-intro').textContent = longTerm.intro;
+    document.getElementById('long-grid').innerHTML = longTerm.html;
+    document.getElementById('recent-grid').innerHTML = recentWorkingsHtml(bundle.widgetData.recentDays);
+    document.getElementById('forecast-grid').innerHTML = forecastWorkingsHtml(summary.forecast);
+
+    const tabs = [...document.querySelectorAll('.calc-switch [role="tab"]')];
+    function showCalc(name) {
+      tabs.forEach((btn) => {
+        const on = btn.dataset.calc === name;
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        const panel = document.getElementById(btn.getAttribute('aria-controls'));
+        if (panel) panel.hidden = !on;
+      });
+    }
+    tabs.forEach((btn) => {
+      btn.addEventListener('click', () => showCalc(btn.dataset.calc));
+    });
+    document.querySelector('.calc-switch').addEventListener('keydown', (ev) => {
+      const keys = ['ArrowRight', 'ArrowLeft'];
+      if (!keys.includes(ev.key)) return;
+      const i = tabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      ev.preventDefault();
+      const next = tabs[(i + (ev.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus();
+      showCalc(next.dataset.calc);
+    });
   </script>
 </body>
 </html>

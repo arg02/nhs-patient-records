@@ -34,8 +34,9 @@ Store: `data/live/{YYYY-MM-DD}.json` + `index.json` (includes `forecast` from Lo
 | **Design 3 workspace** | [concept3.html](concept3.html) | Iterations 3.0–3.5 on the DAQI-ladder design |
 | **Design 3.2 workspace** | [concept32.html](concept32.html) | Fork of 3.2 — coloured ratios, pollutant key strip, ERG credit |
 | **NHS data guide** | [nhs-data-guide.html](nhs-data-guide.html) | Four sections — Annual · Previous days · Today · Forecast — each with an end-product mockup; exposure API, DAQI rules, ERG index-point triggers |
-| **Live Today calc** | [live.html](live.html) | Design 3.2b + per-pollutant panels; `data/live/{date}.json` from hourly ingest |
-| **Long-term risk findings** | [rr-findings.html](rr-findings.html) | Findings for discussion: “× WHO” vs relative risk (CRFs per 10 µg/m³) for the Long-term panel. Overview (now · research · display options A/B), then ozone, PM₂.₅, PM₁₀, NO₂ with charts, mockups, verified quotes and source links. Charts and mockups rendered by `js/rr-findings.js` from the CRF constants |
+| **Live Today calc** | [live.html](live.html) | Design 3.2b. Long-term panel is the HRAPIE-2 risk-ratio chart (PM₁₀ off; ozone uses the annual mean on the feed). Buttons under the widget open Long-term, Recent, Today and Forecast workings. `data/live/{date}.json` from hourly ingest |
+| **TRL 6 evidence** | [trl6.html](trl6.html) | Grant evidence: Cerner sends lat/long → exposure service over HTTPS with the API key → figures back to the patient record, then the live calculation. PDF export: `docs/TRL6.pdf` |
+| **Long-term risk findings** | [rr-findings.html](rr-findings.html) | Findings for discussion: “× WHO” vs relative risk (CRFs per 10 µg/m³, WHO Europe HRAPIE-2 2025, with WHO 2021 for reference) for the Long-term panel. Overview (now · research · proposed relative risk scale: PM₂.₅, NO₂, O₃; PM₁₀ off the panel; no % below the guideline), then ozone, PM₂.₅, PM₁₀, NO₂ with charts, mockups, verified quotes and source links. Charts and mockups rendered by `js/rr-findings.js` from the CRF constants |
 
 ---
 
@@ -126,7 +127,7 @@ All patient data is **mocked** in [`js/air-quality.js`](js/air-quality.js) via `
 
 | Data | Source / basis |
 |------|----------------|
-| **Exposure service (Long-term + Recent)** | `/coords` multi-hour (`from`/`to`); `/coord` single hour (`timestamp=…T…Z&weighted=true`). Both: `value` = annual, `nowcast_value` = hourly. See [nhs-data-guide.html](nhs-data-guide.html) |
+| **Exposure service (Long-term + Recent)** | `/coords` multi-hour (`from`/`to`, `weighted=true`); `/coord` single hour (`timestamp=…T…Z&weighted=true`). Both: `value` = annual, `nowcast_value` = hourly; always `weighted=true` (bilinear interpolation; unweighted = raw grid cell). See [nhs-data-guide.html](nhs-data-guide.html) |
 | **UK DAQI thresholds & implementation** | [GOV.UK DAQI concentration table](https://www.gov.uk/government/publications/health-effects-of-air-pollution/pollutant-concentrations-for-the-daily-air-quality-index-daqi); [DEFRA April 2013 implementation (PDF)](https://uk-air.defra.gov.uk/reports/cat14/1304251155_Update_on_Implementation_of_the_DAQI_April_2013_Final.pdf); Today index-point triggers = ERG extension (proprietary; band anchors = DEFRA 2013) |
 | **WHO annual guidelines** | WHO air quality guidelines (µg/m³): PM₂.₅ 5, PM₁₀ 15, NO₂ 10, O₃ 60 |
 | **Long-term bar colours** | Pollutant-specific palette — solid above WHO guideline, light fill below |

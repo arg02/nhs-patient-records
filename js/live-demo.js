@@ -13,6 +13,7 @@ import {
   DAQI_THRESHOLDS,
   DAQI_COLORS,
   roundDaqiConcentration,
+  forecastBandToDaqi,
 } from './air-quality.js?v=14';
 import {
   replayDay,
@@ -387,9 +388,9 @@ function buildPollutantPanel(key, series, state, timeline, asOfHour, todayDay, i
   if (key === 'no2') {
     method = 'Latest complete data hour only (no ERG trigger table). Nowcast = GMT hour floor − 2h. Times in GMT.';
   } else if (key === 'o3') {
-    method = 'ERG index-point triggers (persist; ~4h quiet clear) · rolling 8h may supersede if higher. Times in GMT.';
+    method = 'ERG index-point triggers (persist; ~5h quiet clear) · rolling 8h may supersede if higher. Times in GMT.';
   } else {
-    method = 'ERG index-point triggers from UK midnight · from 19:00 UK partial-day mean may replace if higher. Display times in GMT.';
+    method = 'ERG index-point triggers from UK midnight. With no trigger active, including a falling hour, the index is the latest complete hour compared with the DAQI bands. From 19:00 the partial-day mean may replace the trigger if higher. Display times in GMT.';
   }
 
   const dataMax = Math.max(
@@ -605,5 +606,95 @@ export function bindHourlyLineCharts(root = document) {
       wrap.querySelectorAll('.ug-line__dot.is-hot').forEach((c) => c.classList.remove('is-hot'));
     });
   });
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"]/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+  }[c]));
+}
+
+const RECENT_ROWS = [
+  { key: 'pm25', label: 'PM₂.₅', input: 'Daily mean', empty: 'Fewer than 75% of hours' },
+  { key: 'pm10', label: 'PM₁₀', input: 'Daily mean', empty: 'Fewer than 75% of hours' },
+  { key: 'no2', label: 'NO₂', input: 'Highest hour', empty: 'No hour on this day' },
+  { key: 'o3', label: 'O₃', input: 'Highest 8-hour mean', empty: 'No valid 8-hour window' },
+];
+
+function ug1(v) {
+  return v == null || Number.isNaN(Number(v)) ? '—' : Number(v).toFixed(1);
+}
+
+/** Completed-day breakdown for the Recent button. */
+export function recentWorkingsHtml(recentDays) {
+  const days = (recentDays || [])
+    .filter((d) => d.offset > 0)
+    .sort((a, b) => b.offset - a.offset);
+  if (!days.length) {
+    return '<article class="calc-card"><p class="calc-card__method">No completed days are on this feed yet.</p></article>';
+  }
+  return days.map((day) => {
+    const when = day.date ? formatDateChip(day.date) : '—';
+    const indices = day.pollutantIndices;
+    const rows = RECENT_ROWS.map((row) => {
+      const idx = indices?.[row.key];
+      const ug = day.daily?.[row.key];
+      const missing = idx == null;
+      return `<tr>
+        <td>${row.label}</td>
+        <td>${missing && ug == null ? esc(row.empty) : esc(row.input)}</td>
+        <td>${ug1(ug)}</td>
+        <td>${ug == null ? '—' : formatUgDisplay(ug)}</td>
+        <td>${idx ?? '—'}</td>
+      </tr>`;
+    }).join('');
+    const level = day.overallLevel;
+    const summary = level != null
+      ? `Ladder level ${level} is the highest of these four indexes.`
+      : 'This day has no completed-day indexes, so the ladder is not taken from the live store.';
+    const swatch = level != null
+      ? `<div class="calc-card__index" style="background:${daqiColor(level)}">DAQI ${level}</div>`
+      : '';
+    return `<article class="calc-card">
+      <header class="calc-card__hd">
+        <h3>−${day.offset} · ${esc(when)}</h3>
+        ${swatch}
+      </header>
+      <table class="calc-table">
+        <caption>Completed-day inputs for ${esc(when)}</caption>
+        <thead><tr><th>Pollutant</th><th>Input</th><th>${UG_M3}</th><th>Rounded</th><th>Index</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p class="calc-card__method">${summary}</p>
+    </article>`;
+  }).join('');
+}
+
+/** London Air Future band → ladder fill, for the Forecast button. */
+export function forecastWorkingsHtml(stored) {
+  if (!stored?.band) {
+    return '<article class="calc-card"><p class="calc-card__method">The London Air Future forecast is not on this feed yet.</p></article>';
+  }
+  const level = forecastBandToDaqi(stored.band);
+  const swatch = level != null
+    ? `<div class="calc-card__index" style="background:${daqiColor(level)}">DAQI ${level}</div>`
+    : '';
+  const text = String(stored.text || '').trim();
+  return `<article class="calc-card calc-card--wide">
+    <header class="calc-card__hd">
+      <h3>${esc(stored.band)} band</h3>
+      ${swatch}
+    </header>
+    <dl class="calc-card__facts">
+      <div><dt>Ladder level</dt><dd>${level ?? '—'}</dd></div>
+      <div><dt>Date on the widget</dt><dd>${esc(stored.date || '—')}</dd></div>
+      <div><dt>Forecast</dt><dd>Future · ID ${esc(stored.forecastId ?? '—')}</dd></div>
+      <div><dt>Published</dt><dd>${esc(stored.publishedAt || '—')}</dd></div>
+      <div><dt>Valid</dt><dd>${esc(stored.validFrom || '—')} – ${esc(stored.validTo || '—')}</dd></div>
+    </dl>
+    ${stored.title ? `<p class="calc-card__method">${esc(stored.title)}</p>` : ''}
+    ${text ? `<p class="calc-card__text">${esc(text)}</p>` : ''}
+    <p class="calc-card__method">The ladder fills to the representative level for that band: Low 3, Moderate 6, High 9, Very High 10. The level stands for the band.</p>
+  </article>`;
 }
 
