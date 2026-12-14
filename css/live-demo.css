@@ -87,8 +87,12 @@ body {
   align-items: flex-start;
   justify-content: center;
 }
+/* The long-term chart sets the card height. Drop the ladders together so the
+   gap under the dates is close to the gap under the panel title. */
+.live-workspace .strip-stack--v32b .zone-recent .day-panel:has(.day-stack--ladders),
+.live-workspace .strip-stack--v32b .zone-today .day-panel:has(.day-stack--ladders),
 .live-workspace .strip-stack--v32b .zone-forecast .day-panel:has(.day-stack--ladders) {
-  padding-top: var(--aq-year-label-offset);
+  padding-top: calc(var(--aq-year-label-offset) + 24px);
 }
 .live-workspace .strip-stack--v32b .zone-forecast .day-name-row {
   min-height: 16px;
