@@ -1283,17 +1283,14 @@
   color: #7a8494;
   line-height: 1.2;
 }
-.day-date-row:has(.day-slot-note) {
-  align-items: flex-start;
-}
 .day-slot--date:has(.day-slot-note) {
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
+  position: relative;
 }
 .day-slot-note {
-  display: block;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
   font-size: 8px;
   font-weight: 600;
   letter-spacing: 0.03em;

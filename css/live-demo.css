@@ -81,6 +81,18 @@ body {
   max-width: 100%;
   justify-content: center;
 }
+/* Forecast uses the same top line as Recent/Today, so bar bottoms and dates stay level.
+   The empty day-name row keeps the date under the ladder at the same height as −3d/Today. */
+.live-workspace .strip-stack--v32b .zone-forecast .zone-main--days {
+  align-items: flex-start;
+  justify-content: center;
+}
+.live-workspace .strip-stack--v32b .zone-forecast .day-panel:has(.day-stack--ladders) {
+  padding-top: var(--aq-year-label-offset);
+}
+.live-workspace .strip-stack--v32b .zone-forecast .day-name-row {
+  min-height: 16px;
+}
 .live-workspace .strip-stack--v32b .erg-credit-wrap--outside {
   right: 0;
   left: auto;
