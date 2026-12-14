@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O3 peak season — NHS patient record</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site-nav.css">
+<style>
+  :root {
+    --ink: #1c2430;
+    --muted: #5c6b7a;
+    --line: #d5dbe3;
+    --paper: #f4f6f8;
+    --blue: #1a4a78;
+    --blue-soft: #e7f0f8;
+    --green: #1a7f4b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #e4e7ec;
+    color: var(--ink);
+    font-family: "DM Sans", "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    padding: 48px 40px 96px;
+  }
+  .page { max-width: 1120px; margin: 0 auto; }
+  .page-hd__meta {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+  h1 { font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 12px; }
+  .lede { font-size: 18px; color: #2a3142; margin: 0 0 28px; max-width: 68ch; }
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 0 0 36px;
+  }
+  .stat {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .stat__k { font-size: 12px; color: var(--muted); margin: 0 0 4px; }
+  .stat__v { font-size: 15px; font-weight: 600; margin: 0; }
+  .part-hd {
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue);
+    font-weight: 700;
+    margin: 48px 0 8px;
+  }
+  .section {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px 24px 8px;
+    margin: 0 0 16px;
+  }
+  .section__kicker {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--blue);
+    margin: 0 0 4px;
+  }
+  h2 { font-size: 22px; margin: 0 0 10px; letter-spacing: -0.01em; }
+  h3 { font-size: 17px; margin: 22px 0 8px; }
+  p, li { max-width: 78ch; }
+  a { color: var(--blue); }
+  .callout {
+    background: var(--blue-soft);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px;
+    margin: 14px 0 18px;
+  }
+  .callout p { margin: 0; }
+  blockquote.quote {
+    margin: 14px 0 18px;
+    padding: 4px 0 4px 16px;
+    border-left: 3px solid #9fd0ff;
+    color: #243044;
+  }
+  blockquote.quote p { margin: 0 0 8px; }
+  cite { display: block; font-style: normal; font-size: 13px; color: var(--muted); }
+  .formula {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 14px;
+    background: #f7f9fb;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin: 12px 0;
+  }
+  .table-wrap { overflow-x: auto; margin: 8px 0 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  caption { text-align: left; font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: bottom; }
+  th { font-size: 12px; color: #3d4b5c; font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th.station, td.station { background: #eef5fc; }
+  .error-note { display: block; font-weight: 400; color: #8a939c; font-size: 11px; margin-top: 2px; }
+  .note { color: var(--muted); font-size: 14px; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .chart { margin: 8px 0 16px; }
+  .chart h3 { margin-top: 0; }
+  .chart-svg { width: 100%; height: auto; display: block; overflow: visible; background: #f7f8fb; border: 1px solid #e4e7ec; border-radius: 6px; cursor: crosshair; }
+  .chart-svg text { font-family: "DM Sans", sans-serif; }
+  .c-grid { stroke: #e8ecf2; stroke-width: 1; }
+  .c-axis-line { stroke: #c4cbd6; stroke-width: 1; }
+  .c-tick { font-size: 10px; fill: #6b7385; font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  .c-axis { font-size: 11px; fill: #4a5568; }
+  .c-value { font-size: 11px; fill: #1a2030; font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  .plot { position: relative; }
+  .plot__tip {
+    position: absolute; z-index: 2; min-width: 8rem; max-width: 14rem;
+    padding: 6px 8px; background: #1a2030; color: #fff; font-size: 11px; line-height: 1.4;
+    border-radius: 5px; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  }
+  .plot__tip strong { font-weight: 600; }
+  .plot__tip .muted { color: #c8d0dc; }
+  .plot__dot.is-hot { stroke-width: 2.5; }
+  .fit-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .fit-badge {
+    display: inline-flex; gap: 6px; align-items: baseline;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 10px; font-size: 13px;
+  }
+  .fit-badge span { color: var(--muted); }
+  .fit-eq { margin: 0 0 8px; font-size: 14px; }
+  .chart-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
+  .chart-legend__item { font-size: 11px; color: #4a5568; display: inline-flex; align-items: center; gap: 6px; }
+  .chart-legend__item i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
+  .load-error { color: #9b2c2c; }
+  @media (max-width: 860px) {
+    .summary, .charts { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site">
+  <div class="site-nav__inner">
+    <a href="index.html" class="site-nav__link">All concepts</a>
+    <a href="concept3.html" class="site-nav__link">Design 3 iterations</a>
+    <a href="concept32.html" class="site-nav__link">Design 3.2 iterations</a>
+    <a href="live.html" class="site-nav__link">Live Today calc</a>
+    <a href="nhs-data-guide.html" class="site-nav__link">NHS data integration guide</a>
+    <a href="rr-findings.html" class="site-nav__link">Long-term risk findings</a>
+    <a href="o3-peak-season.html" class="site-nav__link site-nav__link--active" aria-current="page">O3 peak season</a>
+    <a href="trl6.html" class="site-nav__link">TRL 6</a>
+    <a href="/__logout" class="site-nav__link site-nav__link--sign-out">Sign out</a>
+  </div>
+</nav>
+
+<main class="page">
+  <p class="page-hd__meta">Long-term ozone · 2022 London stations</p>
+  <h1>O3 peak season</h1>
+  <p class="lede">WHO scores long-term ozone on the peak season, the six consecutive months with the highest ozone. The 2022 LAEI map is an annual mean. This page shows how that annual mean can be turned into a March–August peak season, using the London stations that measured both.</p>
+
+  <div class="summary">
+    <div class="stat"><p class="stat__k">2022 peak season</p><p class="stat__v">March–August at every qualifying station</p></div>
+    <div class="stat"><p class="stat__k">Calculation</p><p class="stat__v">9.5534 + (1.4271 × annual mean)</p></div>
+    <div class="stat"><p class="stat__k">Where it runs</p><p class="stat__v">Server-side, so the coefficients can change there</p></div>
+  </div>
+
+  <p id="load-error" class="load-error" hidden></p>
+
+  <section class="section">
+    <p class="section__kicker">1</p>
+    <h2>What we are trying to do</h2>
+    <p>The 2022 LAEI ozone map is an annual mean. Long-term ozone in the WHO air quality guidelines is judged on the peak season: the average of the daily maximum 8-hour mean across the six consecutive months with the highest ozone. A single London-wide addition would turn the map into a peak-season estimate, but only if every location has about the same step up from its annual mean. If that step changes with the annual mean, the map needs a relationship, not one number.</p>
+    <p>This page uses 2022 measurements from London stations to see which six-month window is the peak season, and how that peak season sits against the annual mean. The relationship can then be applied to the weighted annual mean the map already provides.</p>
+  </section>
+
+  <section class="section">
+    <p class="section__kicker">2</p>
+    <h2>What WHO means by peak season</h2>
+    <p>The peak season is not a fixed calendar. It is whichever run of six consecutive months has the highest ozone. The level is the average, over those months, of each day’s highest 8-hour mean. The guideline level is 60 µg/m³. The definition is in section 3.4.2 of the WHO global air quality guidelines (2021), and the 60 µg/m³ level is in Table 0.1.</p>
+    <blockquote class="quote">
+      <p>“peak season is defined as the six consecutive months of the year with the highest six-month running-average ozone concentration”</p>
+      <p>“average of daily maximum 8-hour mean O₃ concentration in the six consecutive months with the highest six-month running-average O₃ concentration”</p>
+      <cite>WHO global air quality guidelines, 2021, section 3.4.2 and Table 0.1, note b. <a href="https://www.who.int/publications/i/item/9789240034228">who.int/publications/i/item/9789240034228</a></cite>
+    </blockquote>
+    <p>For a calendar year that is seven windows, stepped on by one month each time: January–June, February–July, March–August, April–September, May–October, June–November and July–December. The window with the highest average is the peak season for that year.</p>
+  </section>
+
+  <section class="section">
+    <p class="section__kicker">3</p>
+    <h2>Research: what ozone season do UK sources describe?</h2>
+    <p>WHO leaves the six months to the data. UK and European health and compliance work often uses April–September as a convention, and UK monitoring reports describe the high months as spring into summer, with April and May usually the highest.</p>
+    <ul>
+      <li><strong>WHO Europe, HRAPIE (2013).</strong> The long-term ozone recommendation uses the “warm season (April–September)”. That is a health-impact convention, not a finding that those six months are always the highest in the UK. <a href="https://www.who.int/europe/publications/i/item/WHO-EURO-2013-4503-44266-62527">WHO Europe, Health risks of air pollution in Europe</a>.</li>
+      <li><strong>Air Quality Standards Regulations 2007.</strong> The ozone target value and the long-term objective both use a date window of 1 April to 30 September. <a href="https://www.legislation.gov.uk/uksi/2007/64/schedule/3">Schedule 3</a>.</li>
+      <li><strong>Defra.</strong> “The highest concentrations of ozone generally occur during the spring and summer months, with April and May usually seeing the highest monthly concentrations.” <a href="https://www.gov.uk/government/statistics/air-quality-statistics/concentrations-of-ozone">Concentrations of ozone</a>.</li>
+      <li><strong>Air Quality Expert Group (2021).</strong> Ozone “peaks in the spring, with the highest levels typically occurring in April and May”. <a href="https://uk-air.defra.gov.uk/research/aqeg/">Ozone in the UK – recent trends and future projections</a>.</li>
+      <li><strong>Gouldsbrough et al. (2022).</strong> The UK ozone season is “typically March–September”. <a href="https://acp.copernicus.org/articles/22/15371/2022/">A dynamic approach to identifying and mapping harmful ozone episodes</a>.</li>
+      <li><strong>COMEAP (2015).</strong> Did not recommend quantifying long-term ozone mortality in the UK. The short-term effects it did quantify were not limited to summer. <a href="https://www.gov.uk/government/publications/comeap-quantification-of-mortality-and-hospital-admissions-associated-with-ground-level-ozone">COMEAP quantification of mortality and hospital admissions associated with ground-level ozone</a>.</li>
+      <li><strong>COMEAP (2022).</strong> Sets out the WHO peak-season definition and the 60 µg/m³ level, and the advice above still stands. <a href="https://www.gov.uk/government/publications/air-pollution-quantifying-effects-on-mortality">Air pollution: quantifying effects on mortality</a>.</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <p class="section__kicker">4</p>
+    <h2>March–August is the 2022 peak season</h2>
+    <p>For every station that passed the capture rules, the highest six-month window in 2022 was March–August. April–September was lower at each station that had a valid April–September figure. One station (HP1) has a March–August peak but no April–September peak, because September did not meet the daily-maximum rule.</p>
+    <div class="table-wrap" id="window-table" data-render></div>
+    <p class="note" id="cohort-note">Concentrations are in µg/m³. The peak season is the mean of the daily maximum 8-hour concentration. The last column is the March–August peak minus the annual mean of the hourly measurements. Imperial College’s MY1 was dropped because it is the same monitor as the AURN site. Harlington (HRL) stays in: its “Urban Industrial” label reflects the airport, and its ozone rise sits with the background stations.</p>
+  </section>
+
+  <section class="section">
+    <p class="section__kicker">5</p>
+    <h2>Annual mean against peak season</h2>
+    <p>Each dot is one station. The horizontal axis is that station’s annual mean. The vertical axis is its peak season. Colour is the site type: blue for background and suburban, orange for roadside, grey for industrial. The dashed line is the all-sites fit. A solid line is the fit for that site type where there are enough stations to draw one.</p>
+    <div class="charts">
+      <div class="chart">
+        <h3>April–September</h3>
+        <div id="scatter-aprsep" data-render></div>
+        <div id="fit-aprsep" data-render></div>
+      </div>
+      <div class="chart">
+        <h3>March–August</h3>
+        <div id="scatter-best" data-render></div>
+        <div id="fit-best" data-render></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <p class="section__kicker">6</p>
+    <h2>Regression applied to the annual map</h2>
+    <p>The line in the March–August chart is the relationship to apply. Take the weighted annual mean from the map, in µg/m³, and multiply first:</p>
+    <p class="formula" id="formula">March–August peak season = 9.5534 + (1.4271 × annual mean)</p>
+    <p id="example">Worked example, Marylebone Road (AURN). Weighted map annual 34.3938. 1.4271 × 34.3938 = 49.085. 9.5534 + 49.085 = 58.64 µg/m³.</p>
+    <p>The same line written as the rise above the annual mean:</p>
+    <p class="formula" id="rise-formula">March–August rise = 9.5534 + ((1.4271 − 1) × annual mean)</p>
+    <p id="rise-examples">At the Marylebone map annual of 34.4 the rise is 24.2 µg/m³. At the Bexley map annual of 48.7 the rise is 30.4 µg/m³. The flat nowcast uplift is 25.65 µg/m³ at both.</p>
+    <div class="callout"><p>This is the calculation to apply. It will run server-side, so the coefficients can be changed there.</p></div>
+  </section>
+
+  <section class="section">
+    <p class="section__kicker">7</p>
+    <h2>March–August regression at the mapped stations</h2>
+    <p>The shaded columns are the station’s own annual mean, its March–August peak, and the rise between them. The next columns start from the map’s annual mean at the same place, apply the all-sites March–August line, and show the rise that calculation produces. The error is the difference between those two rises. A small error means the rise is close. It does not mean the calculated peak matches the station peak, because the map’s annual mean can still differ from the station’s.</p>
+    <div class="table-wrap" id="reg-table" data-render></div>
+    <p class="note" id="reg-note"></p>
+  </section>
+
+  <section class="section">
+    <p class="section__kicker">8</p>
+    <h2>The hourly nowcast adds 25.65 µg/m³ at every location</h2>
+    <p>The 2022 hourly nowcast uses one London-wide offset and a scale of 1, so the March–August peak is the map annual plus 25.65 µg/m³ everywhere. That single addition is a poorer match to the station rise. The rise grows with the annual mean: roadside stations step up by a little over 20 µg/m³, and the higher background stations step up by about 30. One number cannot follow that. The regression error is smaller at seven of the eight mapped stations. The exception is the roadside site at which the flat addition happens to land closer.</p>
+    <div class="table-wrap" id="flat-table" data-render></div>
+    <p class="note" id="flat-note"></p>
+  </section>
+
+  <h2 class="part-hd">Appendix</h2>
+
+  <section class="section">
+    <h3>Cohort fits</h3>
+    <p>Separate lines for background and roadside stations, and for each network. The roadside line is not fitted: only two roadside stations remain after the exclusions. Harlington is in the all-sites line and has no line of its own.</p>
+    <div class="table-wrap" id="fit-table" data-render></div>
+  </section>
+
+  <section class="section">
+    <h3>Monthly mean of the daily maximum 8-hour concentration</h3>
+    <p>Each line is one qualifying station. The high months sit in spring and early summer, which is why March–August comes out above April–September.</p>
+    <div id="monthly-chart" data-render></div>
+  </section>
+
+  <section class="section">
+    <h3>Sites</h3>
+    <div class="table-wrap" id="site-table" data-render></div>
+  </section>
+
+  <section class="section">
+    <h3>How the station set was built</h3>
+    <p>Greater London stations with an ozone instrument in 2022, from the Imperial London Air network and from the Automatic Urban and Rural Network. A station stays in if the year has at least 90% of its hours and every calendar month has at least 75% of its hours. The peak season also needs 75% of days in each month of the window.</p>
+    <p id="manual"></p>
+    <p id="counts" class="note"></p>
+    <p>Thurrock and Stanford-le-Hope sit in the fit because they widen the range of annual means. They are outside the LAEI map, so they do not appear in the map tables. The two roadside stations are not enough for their own line. Harlington stays in the all-sites fit: the site is on the Imperial College sports ground about 1 km north of Heathrow, its industrial class is the airport label used for this monitor, and its ozone rise is in line with the background stations.</p>
+  </section>
+</main>
+<script src="js/inactivity-logout.js"></script>
+<script type="module" src="js/page-edit.js"></script>
+<script src="js/o3-peak-season.js?v=3"></script>
+</body>
+</html>

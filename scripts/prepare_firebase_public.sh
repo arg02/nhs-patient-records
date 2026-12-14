@@ -20,6 +20,11 @@ shopt -u nullglob
 
 cp -r css js images public/
 
+mkdir -p public/data
+if [[ -f data/o3_annual_vs_peak_2022.json ]]; then
+  cp data/o3_annual_vs_peak_2022.json public/data/
+fi
+
 cat > public/README.md <<'EOF'
 # Firebase Hosting output (generated)
 
@@ -27,6 +32,7 @@ Built by `scripts/prepare_firebase_public.sh`. Do not edit by hand.
 
 - Static assets (`css/`, `js/`, `images/`) are served directly from Hosting.
 - `*.html` lives only in `functions/hosting-pages/` — served by `siteGate` after Functions deploy.
+- `data/o3_annual_vs_peak_2022.json` is copied so the O3 peak season page can fetch it.
 - Live JSON is **not** here — browser fetches `/data/live/**` (siteGate → Cloud Run → GCS).
 EOF
 

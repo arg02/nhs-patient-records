@@ -19,7 +19,7 @@
 .site-nav__link {
   display: inline-flex;
   align-items: center;
-  padding: 14px 18px;
+  padding: 14px 12px;
   font-size: 13px;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.82);
