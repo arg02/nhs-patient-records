@@ -529,8 +529,8 @@ function dayStackHtml(items, { ladders = false, circles = false, dividerBeforeTo
 }
 
 function dayLadderLevel(day, species) {
-  // Today: highest of the four current indexes (latest hour / active trigger).
-  if (day.offset === 0 && day.todayMeta?.level != null) return day.todayMeta.level;
+  // Today: the live index only. A missing level stays empty — no daily-mean fallback.
+  if (day.offset === 0 && day.todayMeta) return day.todayMeta.level ?? null;
   // Previous days: highest completed-day index across the four pollutants.
   if (day.offset > 0 && day.overallLevel != null) return day.overallLevel;
   if (day.pollutantIndices?.[species] != null) return day.pollutantIndices[species];
@@ -538,10 +538,12 @@ function dayLadderLevel(day, species) {
 }
 
 function dayItemFromRecent(d, species, visualFn) {
+  const missing = d.available === false;
+  const date = formatDateChip(d.date);
   return {
     visual: visualFn(d),
     name: d.offset === 0 ? 'Today' : `−${d.offset}d`,
-    date: formatDateChip(d.date),
+    date: missing ? `${date}<span class="day-slot-note">No data</span>` : date,
   };
 }
 
@@ -725,7 +727,7 @@ export function todayHourlyCardHtml(hourlySeries, { ladderSize } = {}) {
 }
 
 export function forecastCardHtml(forecast, species, { type = 'blob', ladderSize, balanceLegend = false, ladderChartAlign = false, compact = false } = {}) {
-  const level = forecastBandToDaqi(forecast.band);
+  const level = forecast?.band ? forecastBandToDaqi(forecast.band) : null;
   const lh = ladderSize?.height ?? LADDER_HEIGHT;
   const lw = ladderSize?.width ?? 28;
 
@@ -735,7 +737,10 @@ export function forecastCardHtml(forecast, species, { type = 'blob', ladderSize,
   else if (type === 'dot') visual = `<div class="daqi-dot daqi-dot--xl" style="background:${daqiColor(level)}"></div>`;
   else visual = daqiIndexBlob(level, { large: true });
 
-  const items = [{ visual, name: '', date: formatDateChip(forecast.date) }];
+  const forecastDate = forecast?.date
+    ? formatDateChip(forecast.date)
+    : '<span class="day-slot-note">No data</span>';
+  const items = [{ visual, name: '', date: forecastDate }];
 
   const legendBalance = balanceLegend
     ? '<div class="daqi-legend-spacer" aria-hidden="true"></div>'

@@ -1283,6 +1283,22 @@
   color: #7a8494;
   line-height: 1.2;
 }
+.day-slot-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8a929e;
+}
+.zone-empty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6b7385;
+  text-align: center;
+}
 .daqi-blob {
   height: 16px;
   border-radius: 8px;

@@ -4,7 +4,6 @@
  */
 
 import {
-  mockPatientExposure,
   daqiLevel,
   daqiColor,
   formatDateChip,
@@ -24,7 +23,6 @@ import {
   DEFAULT_LAT,
   DEFAULT_LNG,
   DEFAULT_PATIENT,
-  latestDataHour,
   DATA_LAG_HOURS,
   lastFilledHour,
   completedDayPollutantIndices,
@@ -33,6 +31,12 @@ import { forecastForWidget } from './london-air-forecast.js?v=1';
 
 /** Plain ASCII unit — CSS uppercase was turning µg into “MG”. */
 export const UG_M3 = 'ug/m3';
+
+/** Service concentration to 1 decimal, before the DAQI rounding step. */
+export function formatUgOneDecimal(v) {
+  if (v == null || Number.isNaN(Number(v))) return '—';
+  return Number(v).toFixed(1);
+}
 
 /** Rounded integer µg/m³ for display (project DAQI rounding). */
 export function formatUgDisplay(v) {
@@ -59,14 +63,11 @@ export function formatGmtStamp(isoOrDate) {
   return `${d.toISOString().slice(0, 19).replace('T', ' ')} GMT`;
 }
 
-/** Deterministic commute-peak day used when no ingested state is present. */
-export function demoHourlySeries() {
-  return {
-    no2: [32, 28, 26, 24, 30, 48, 72, 98, 142, 188, 165, 118, 88, 76, 70, 64, 58, 52, 48, 44, 40, 38, 36, 34],
-    pm25: [9, 8, 8, 7, 8, 10, 12, 14, 22, 51, 54, 49, 40, 28, 20, 16, 14, 12, 11, 10, 10, 9, 9, 8],
-    pm10: [16, 15, 14, 13, 15, 18, 22, 28, 40, 70, 75, 70, 55, 40, 30, 24, 20, 18, 16, 15, 15, 14, 14, 14],
-    o3: [48, 46, 44, 42, 45, 50, 55, 70, 100, 108, 112, 110, 95, 80, 70, 62, 58, 55, 52, 50, 48, 46, 45, 44],
-  };
+function hourlyHasValues(hourly) {
+  if (!hourly) return false;
+  return ['pm25', 'pm10', 'no2', 'o3'].some((key) =>
+    (hourly[key] || []).some((v) => v != null && !Number.isNaN(Number(v))),
+  );
 }
 
 /**
@@ -76,7 +77,6 @@ export function demoHourlySeries() {
  * @param {object[]} opts.pastDays — −1/−2/−3 day files (any order)
  */
 export function buildLiveDemoBundle({ index = null, todayDay = null, pastDays = [] } = {}) {
-  const base = mockPatientExposure();
   const uk = ukLocalParts();
   const patient = index?.patient || DEFAULT_PATIENT;
   const dataTarget = index?.lastData?.gmtTimestamp
@@ -85,20 +85,20 @@ export function buildLiveDemoBundle({ index = null, todayDay = null, pastDays = 
       hour: index.lastData.hour,
       gmtTimestamp: index.lastData.gmtTimestamp,
     }
-    : latestDataHour(new Date(), ukLocalParts);
+    : null;
 
-  const series = todayDay?.hourly || demoHourlySeries();
-  const ukDateKey = todayDay?.ukDateKey || index?.wallClockUk?.dateKey || uk.dateKey;
-  const filled = lastFilledHour(series);
-  const asOfHour = filled >= 0
-    ? filled + 1
-    : ((dataTarget.ukDateKey || dataTarget.dateKey) === ukDateKey ? dataTarget.hour + 1 : 0);
+  const ukDateKey = index?.wallClockUk?.dateKey || todayDay?.ukDateKey || uk.dateKey;
+  const series = hourlyHasValues(todayDay?.hourly) ? todayDay.hourly : null;
+  const filled = series ? lastFilledHour(series) : -1;
+  const asOfHour = filled >= 0 ? filled + 1 : 0;
 
-  const { state, timeline } = replayDay(series, {
-    asOfHour,
-    ukDateKey,
-    hourMeta: todayDay?.hourMeta || null,
-  });
+  const { state, timeline } = series
+    ? replayDay(series, {
+      asOfHour,
+      ukDateKey,
+      hourMeta: todayDay?.hourMeta || null,
+    })
+    : { state: { indexes: {}, triggers: {}, previousHour: null, todayLevel: null }, timeline: [] };
 
   const byOffset = {};
   for (const day of pastDays) {
@@ -114,20 +114,24 @@ export function buildLiveDemoBundle({ index = null, todayDay = null, pastDays = 
     date.setUTCDate(date.getUTCDate() - offset);
 
     if (offset === 0) {
-      const level = state.todayLevel;
+      const level = series ? state.todayLevel : null;
+      const hours = series || {};
       const pmOpts = { minCapturePct: PM_DAILY_MIN_CAPTURE_PCT };
-      const daily = {
-        pm25: dailyMeanFromHourly(series.pm25 || [], pmOpts),
-        pm10: dailyMeanFromHourly(series.pm10 || [], pmOpts),
-        no2: dailyMeanFromHourly(series.no2 || []),
-        o3: dailyMeanFromHourly(series.o3 || []),
-      };
+      const daily = series
+        ? {
+          pm25: dailyMeanFromHourly(hours.pm25 || [], pmOpts),
+          pm10: dailyMeanFromHourly(hours.pm10 || [], pmOpts),
+          no2: dailyMeanFromHourly(hours.no2 || []),
+          o3: dailyMeanFromHourly(hours.o3 || []),
+        }
+        : null;
       return {
         offset: 0,
         date,
+        available: Boolean(series),
         daily,
         todayMeta: {
-          level,
+          level: level ?? null,
           indexes: state.indexes,
           asOfHour,
           dataHour: filled >= 0 ? filled : null,
@@ -136,49 +140,38 @@ export function buildLiveDemoBundle({ index = null, todayDay = null, pastDays = 
     }
 
     const stored = byOffset[offset];
-    const completed = stored?.hourly
-      ? (stored.dayLevel != null && stored.dailyMeans
-        ? {
-          daily: stored.dailyMeans,
-          indices: stored.pollutantIndices || null,
-          dayLevel: stored.dayLevel ?? stored.dayMaxDaqi ?? null,
-        }
-        : completedDayPollutantIndices(stored.hourly))
-      : null;
-    const daily = completed?.daily ?? null;
-    const hasLive = daily != null && (daily.pm25 != null || daily.no2 != null);
-    const fallback = base.recentDays.find((d) => d.offset === offset);
-    const useDaily = hasLive ? daily : fallback?.daily;
-    const overallLevel = hasLive ? (completed?.dayLevel ?? null) : null;
+    const available = hourlyHasValues(stored?.hourly);
+    const completed = available ? completedDayPollutantIndices(stored.hourly) : null;
     return {
       offset,
       date,
-      daily: useDaily,
-      pollutantIndices: hasLive ? completed?.indices ?? null : null,
-      dayMaxDaqi: overallLevel ?? stored?.dayMaxDaqi ?? null,
-      overallLevel,
+      available,
+      daily: completed?.daily ?? null,
+      pollutantIndices: completed?.indices ?? null,
+      dayMaxDaqi: completed?.dayLevel ?? null,
+      overallLevel: completed?.dayLevel ?? null,
     };
   });
 
+  const hourlySeries = series || { pm25: [], pm10: [], no2: [], o3: [] };
   const pollutantPanels = ['pm25', 'pm10', 'no2', 'o3'].map((key) =>
-    buildPollutantPanel(key, series, state, timeline, asOfHour, todayDay, index),
+    buildPollutantPanel(key, hourlySeries, state, timeline, asOfHour, todayDay, index),
   );
 
-  const annual = index?.annual || base.annual;
-  const annualYear = index?.annualYear ?? base.annualYear;
-  const forecast = forecastForWidget(index?.forecast) || base.forecast;
+  const annual = index?.annual ?? null;
+  const annualYear = index?.annualYear ?? null;
+  const forecast = forecastForWidget(index?.forecast);
 
   return {
     widgetData: {
-      ...base,
       patient,
       annual,
       annualYear,
       recentDays: ladderDays,
       forecast,
-      fetchedAt: index?.lastFetchedAt ? new Date(index.lastFetchedAt) : new Date(),
+      fetchedAt: index?.lastFetchedAt ? new Date(index.lastFetchedAt) : null,
       live: {
-        source: index?.source || 'demo',
+        source: index?.source || 'no feed',
         asOfHour,
         ukDateKey,
         lat: index?.lat ?? DEFAULT_LAT,
@@ -193,13 +186,14 @@ export function buildLiveDemoBundle({ index = null, todayDay = null, pastDays = 
     },
     pollutantPanels,
     summary: {
-      todayLevel: state.todayLevel,
+      todayLevel: state.todayLevel ?? null,
       asOfHour,
       ukDateKey,
       dataHour: filled >= 0 ? filled : null,
-      dataDateKey: dataTarget.ukDateKey || dataTarget.dateKey,
+      dataDateKey: dataTarget?.dateKey || null,
+      lastData: dataTarget,
       lastSteps: timeline[timeline.length - 1]?.steps || [],
-      source: index?.source || 'demo',
+      source: index?.source || 'no feed',
       fetchedAt: index?.lastFetchedAt || null,
       note: index?.note || null,
       annual,
@@ -341,7 +335,8 @@ export function hourHistoryTableHtml(hourHistory, { key } = {}) {
       : '';
     return `<tr class="${row.changed ? 'is-event' : ''}">
       <td>${row.gmtLabel}</td>
-      <td>${formatUgDisplay(row.ug)}</td>
+      <td>${formatUgOneDecimal(row.ug)}</td>
+      <td>${row.ug == null ? '—' : formatUgDisplay(row.ug)}</td>
       <td>${row.hourIndex ?? '—'}</td>
       <td class="hour-hist__active">${swatch}${idx}</td>
       <td class="hour-hist__event">${row.eventText}</td>
@@ -356,6 +351,7 @@ export function hourHistoryTableHtml(hourHistory, { key } = {}) {
             <tr>
               <th>GMT</th>
               <th>${UG_M3}</th>
+              <th>Rounded</th>
               <th>Hour</th>
               <th>Active</th>
               <th>Event</th>
@@ -622,7 +618,7 @@ const RECENT_ROWS = [
 ];
 
 function ug1(v) {
-  return v == null || Number.isNaN(Number(v)) ? '—' : Number(v).toFixed(1);
+  return formatUgOneDecimal(v);
 }
 
 /** Completed-day breakdown for the Recent button. */
@@ -635,6 +631,12 @@ export function recentWorkingsHtml(recentDays) {
   }
   return days.map((day) => {
     const when = day.date ? formatDateChip(day.date) : '—';
+    if (!day.available) {
+      return `<article class="calc-card">
+        <header class="calc-card__hd"><h3>−${day.offset} · ${esc(when)}</h3></header>
+        <p class="calc-card__method">No hourly nowcast for this day.</p>
+      </article>`;
+    }
     const indices = day.pollutantIndices;
     const rows = RECENT_ROWS.map((row) => {
       const idx = indices?.[row.key];

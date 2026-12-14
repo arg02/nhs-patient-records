@@ -537,9 +537,8 @@ export async function runHourlyIngest(opts = {}) {
             + `UK ${dataTarget.dateKey} ${String(dataTarget.hour).padStart(2, '0')}:00).`;
       }
     } catch (err) {
-      console.warn('Live fetch failed, falling back to demo:', err.message);
-      source = 'demo-cron';
-      note = `Live fetch failed (${err.message}); demo data used.`;
+      console.warn('Live fetch failed:', err.message);
+      note = `Live fetch failed (${err.message}). No hour written.`;
       sampleMap = null;
     }
   } else {
@@ -557,8 +556,8 @@ export async function runHourlyIngest(opts = {}) {
     const offset = Math.round((Date.parse(`${ukNow.dateKey}T00:00:00Z`) - Date.parse(`${dateKey}T00:00:00Z`)) / 86400000);
     let sample = sampleMap?.get(`${dateKey}|${hour}`);
     if (!sample) {
-      // Never mix demo concentrations into a live run — leave the hour empty.
-      if (useLive && source === 'exposure-live') {
+      // A live run never invents concentrations. Demo fill is for local demo mode only.
+      if (useLive) {
         skippedMissing.push(`${dateKey}|${hour}`);
         continue;
       }

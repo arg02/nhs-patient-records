@@ -10,7 +10,7 @@ import {
   todayCardHtml,
   todayHourlyCardHtml,
   combinedLaddersCardHtml,
-} from './widget-render.js?v=34';
+} from './widget-render.js?v=35';
 import { whoAnnualChartAligned } from './who-chart-v31.js?v=6';
 import { whoAnnualChartV32 } from './who-chart-v32.js?v=8';
 import { whoAnnualChartV32A, whoAnnualChartV32B, whoAnnualChartV32C, pollutantKeyStripAlignedHtml } from './who-chart-v32a.js?v=7';
@@ -149,7 +149,7 @@ export function createStackWidgetV32(data, { species = DEFAULT_SPECIES } = {}) {
 
 /** 3.2a / 3.2b — coloured ratios, pollutant key below long-term, ERG credit bottom-right */
 function updateStackV32Variant(strip, data, species = DEFAULT_SPECIES, { variant = 'a', longTerm = 'who' } = {}) {
-  const year = data.annualYear ?? 2022;
+  const year = data.annualYear ?? (data.live ? null : 2022);
   const useRisk = variant === 'b' && longTerm === 'risk';
   const longChart = variant === 'b' ? whoAnnualChartV32B : whoAnnualChartV32A;
   const keyHtml = useRisk
@@ -158,14 +158,14 @@ function updateStackV32Variant(strip, data, species = DEFAULT_SPECIES, { variant
       labelStyle: variant === 'a' ? 'chemical' : 'descriptive',
     });
   const ergLogo = variant === 'a' ? 'lightBlue' : 'blue';
-  const longBody = useRisk
-    ? longTermRiskChartHtml(data.annual)
-    : longChart(data.annual);
+  const longBody = !data.annual
+    ? '<p class="zone-empty">Annual means are not on this feed.</p>'
+    : (useRisk ? longTermRiskChartHtml(data.annual) : longChart(data.annual));
 
   strip.querySelector('[data-long]').innerHTML = `
     <div class="zone-label-stack">
       <div class="zone-label">Long-term</div>
-      <div class="zone-year">(${year})</div>
+      ${year ? `<div class="zone-year">(${year})</div>` : ''}
     </div>
     <div class="zone-main">${longBody}</div>
   `;

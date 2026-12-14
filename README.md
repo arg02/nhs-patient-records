@@ -34,9 +34,10 @@ Store: `data/live/{YYYY-MM-DD}.json` + `index.json` (includes `forecast` from Lo
 | **Design 3 workspace** | [concept3.html](concept3.html) | Iterations 3.0–3.5 on the DAQI-ladder design |
 | **Design 3.2 workspace** | [concept32.html](concept32.html) | Fork of 3.2 — coloured ratios, pollutant key strip, ERG credit |
 | **NHS data guide** | [nhs-data-guide.html](nhs-data-guide.html) | Four sections — Annual · Previous days · Today · Forecast — each with an end-product mockup; exposure API, DAQI rules, ERG index-point triggers |
-| **Live Today calc** | [live.html](live.html) | Design 3.2b. Long-term panel is the HRAPIE-2 risk-ratio chart (PM₁₀ off; ozone uses the annual mean on the feed). Buttons under the widget open Long-term, Recent, Today and Forecast workings. `data/live/{date}.json` from hourly ingest |
+| **Live Today calc** | [live.html](live.html) | Design 3.2b. Long-term panel is the HRAPIE-2 risk-ratio chart (PM₁₀ off; ozone uses the annual mean on the feed). Buttons under the widget open Long-term, Recent, Today and Forecast workings. A missing nowcast, recent day, annual mean or forecast is a no-data state, not demonstration numbers. `data/live/{date}.json` from hourly ingest |
 | **TRL 6 evidence** | [trl6.html](trl6.html) | Grant evidence: Cerner sends lat/long → exposure service over HTTPS with the API key → figures back to the patient record, then the live calculation. PDF export: `docs/TRL6.pdf` |
 | **Long-term risk findings** | [rr-findings.html](rr-findings.html) | Findings for discussion: “× WHO” vs relative risk (CRFs per 10 µg/m³, WHO Europe HRAPIE-2 2025, with WHO 2021 for reference) for the Long-term panel. Overview (now · research · proposed relative risk scale: PM₂.₅, NO₂, O₃; PM₁₀ off the panel; no % below the guideline), then ozone, PM₂.₅, PM₁₀, NO₂ with charts, mockups, verified quotes and source links. Charts and mockups rendered by `js/rr-findings.js` from the CRF constants |
+| **O3 peak season** | [o3-peak-season.html](o3-peak-season.html) | 2022 London station investigation: WHO peak season is March–August, and the map annual becomes that peak season with 9.5534 + (1.4271 × annual mean). Tables and charts from `js/o3-peak-season.js` and `data/o3_annual_vs_peak_2022.json`. The live Long-term panel still uses the annual mean until this calculation is applied server-side |
 
 ---
 

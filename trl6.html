@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/aq-widget.css?v=80">
+  <link rel="stylesheet" href="css/aq-widget.css?v=81">
   <link rel="stylesheet" href="css/site-nav.css">
   <link rel="stylesheet" href="css/live-demo.css?v=7">
   <link rel="stylesheet" href="css/trl6.css">
@@ -21,6 +21,7 @@
       <a href="live.html" class="site-nav__link">Live Today calc</a>
       <a href="nhs-data-guide.html" class="site-nav__link">NHS data integration guide</a>
       <a href="rr-findings.html" class="site-nav__link">Long-term risk findings</a>
+      <a href="o3-peak-season.html" class="site-nav__link">O3 peak season</a>
       <a href="trl6.html" class="site-nav__link site-nav__link--active" aria-current="page">TRL 6</a>
       <a href="/__logout" class="site-nav__link site-nav__link--sign-out">Sign out</a>
     </div>
@@ -139,7 +140,7 @@
   </script>
   <script src="js/inactivity-logout.js?v=2" defer></script>
   <script type="module">
-    import { createStackWidgetV32B } from './js/stack-widget.js?v=57';
+    import { createStackWidgetV32B } from './js/stack-widget.js?v=60';
     import {
       buildLiveDemoBundle,
       formatGmtHour,
@@ -149,7 +150,8 @@
       bindHourlyLineCharts,
       UG_M3,
       formatUgDisplay,
-    } from './js/live-demo.js?v=14';
+      formatUgOneDecimal,
+    } from './js/live-demo.js?v=19';
     import { daqiColor } from './js/air-quality.js?v=14';
 
     const metaEl = document.getElementById('live-meta');
@@ -227,8 +229,8 @@
           </header>
           <dl class="calc-card__facts">
             <div><dt>Latest fetch</dt><dd>${fetchLabel}</dd></div>
-            <div><dt>Current data hour</dt><dd>${p.dataGmtLabel ?? '—'} GMT · ${formatUgDisplay(p.latestUg)} ${UG_M3} (hour index ${p.latestHourIndex ?? '—'})</dd></div>
-            <div><dt>Previous data hour</dt><dd>${p.previousGmtLabel ?? '—'} GMT · ${formatUgDisplay(p.previousUg)} ${UG_M3}</dd></div>
+            <div><dt>Current data hour</dt><dd>${p.dataGmtLabel ?? '—'} GMT · ${ugFact(p.latestUg)} (hour index ${p.latestHourIndex ?? '—'})</dd></div>
+            <div><dt>Previous data hour</dt><dd>${p.previousGmtLabel ?? '—'} GMT · ${ugFact(p.previousUg)}</dd></div>
             <div><dt>Active trigger</dt><dd>${triggerSet}</dd></div>
             <div><dt>Today index used</dt><dd>${p.todayIndex ?? '—'}</dd></div>
           </dl>
@@ -241,6 +243,11 @@
           ${triggerTableHtml(p)}
         </article>
       `;
+    }
+
+    function ugFact(v) {
+      if (v == null || Number.isNaN(Number(v))) return '—';
+      return `${formatUgOneDecimal(v)} ${UG_M3} · rounded ${formatUgDisplay(v)}`;
     }
 
     const store = await loadLiveStore();
@@ -260,7 +267,7 @@
       `location ${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`,
       `UK calendar day ${summary.ukDateKey} (grouping only)`,
       dataLabel,
-      `Today level ${summary.todayLevel}`,
+      `Today level ${summary.todayLevel ?? '—'}`,
       summary.fetchedAt ? `fetched ${formatGmtStamp(summary.fetchedAt)}` : null,
       summary.annual ? `annual (${summary.annualYear || '—'}) from exposure value` : null,
       summary.forecast?.band
@@ -268,9 +275,17 @@
         : null,
       summary.note || null,
     ].filter(Boolean).join(' · ');
-    introEl.textContent = `Overall Today DAQI ${summary.todayLevel} = max(PM₂.₅ ${pollutantPanels[0].todayIndex}, PM₁₀ ${pollutantPanels[1].todayIndex}, NO₂ ${pollutantPanels[2].todayIndex}, O₃ ${pollutantPanels[3].todayIndex}). Panel times are GMT (API timestamps); day files still keyed by UK calendar date.`;
-    gridEl.innerHTML = pollutantPanels.map(panelHtml).join('');
-    bindHourlyLineCharts(gridEl);
+    if (summary.dataHour == null) {
+      introEl.textContent = 'No hourly nowcast for this day, so Today has no DAQI level.';
+      const last = summary.lastData?.gmtTimestamp
+        ? ` The last stored hour is ${formatGmtStamp(summary.lastData.gmtTimestamp)}.`
+        : '';
+      gridEl.innerHTML = `<article class="calc-card calc-card--wide"><header class="calc-card__hd"><h3>No hourly data</h3></header><p class="calc-card__method">The exposure service has not returned an hourly nowcast for ${summary.ukDateKey || 'this day'}. No hour was stored, so this day has no DAQI level.${last}</p></article>`;
+    } else {
+      introEl.textContent = `Overall Today DAQI ${summary.todayLevel} = max(PM₂.₅ ${pollutantPanels[0].todayIndex}, PM₁₀ ${pollutantPanels[1].todayIndex}, NO₂ ${pollutantPanels[2].todayIndex}, O₃ ${pollutantPanels[3].todayIndex}). Panel times are GMT (API timestamps); day files still keyed by UK calendar date.`;
+      gridEl.innerHTML = pollutantPanels.map(panelHtml).join('');
+      bindHourlyLineCharts(gridEl);
+    }
     document.documentElement.dataset.trlReady = '1';
   </script>
 </body>

@@ -6,9 +6,13 @@ Open work for the air quality patient-record prototypes. Not a commitment schedu
 
 ## Next session (from 2 Dec 2026)
 
+**14 Dec 2026.** The live page shows a no-data state when the hourly nowcast, a recent day, the annual mean, or the forecast is missing. It does not fill those gaps with demonstration concentrations. Today’s hour table shows the service value to 1 decimal and the rounded integer used for the DAQI compare.
+
+
+
 **On localhost (3 Dec 2026), not deployed.** [live.html](live.html) Long-term panel is the HRAPIE-2 risk-ratio chart (`js/long-term-risk.js`). PM₁₀ is off. Below the WHO guideline the bar sits under the line with no percentage. Above it, bar height is the % higher long-term mortality than air at the guideline, on one shared scale, with 95% CI whiskers. Four buttons under the widget open Long-term, Recent, Today and Forecast workings. Concept 3.2b pages still use the × WHO chart.
 
-Ozone uses the annual mean already on the feed (`value`), scored the same way as PM₂.₅ and NO₂. A peak-season figure is still the preferred ozone metric, but how it will be provided (a new field, or a GET parameter on the exposure URL) is undecided, so the bar is shown from the annual value for now.
+Ozone on the live page still uses the annual mean already on the feed (`value`), scored the same way as PM₂.₅ and NO₂. The preferred figure is the March–August peak season, from the 2022 station investigation on [o3-peak-season.html](o3-peak-season.html): **9.5534 + (1.4271 × annual mean)**. That calculation is to run server-side on the weighted annual mean. Until it does, the bar stays on the annual value.
 
 ---
 
@@ -16,7 +20,9 @@ Ozone uses the annual mean already on the feed (`value`), scored the same way as
 
 ### Relative risk (RR) / concentration–response functions
 
-**Findings page (Oct 2026):** [rr-findings.html](rr-findings.html), built from [docs/HANDOFF-rr-annual-findings.md](docs/HANDOFF-rr-annual-findings.md). Proposed panel: one relative risk scale (PM₂.₅, NO₂, O₃ respiratory); PM₁₀ off the Long-term panel; below the WHO guideline the bar sits under the line with no % (HRAPIE-2 §1.3.3 counterfactual). Still open on the page: risk scale on the panel vs µg/m³ only, ozone peak-season source and interim treatment, combined PM₂.₅ + NO₂ figure, UK (COMEAP) alignment, absolute risk on the panel.
+**Findings page (Oct 2026):** [rr-findings.html](rr-findings.html), built from [docs/HANDOFF-rr-annual-findings.md](docs/HANDOFF-rr-annual-findings.md). Proposed panel: one relative risk scale (PM₂.₅, NO₂, O₃ respiratory); PM₁₀ off the Long-term panel; below the WHO guideline the bar sits under the line with no % (HRAPIE-2 §1.3.3 counterfactual). Still open on the page: risk scale on the panel vs µg/m³ only, combined PM₂.₅ + NO₂ figure, UK (COMEAP) alignment, absolute risk on the panel.
+
+**Ozone peak season (14 Dec 2026):** [o3-peak-season.html](o3-peak-season.html). For the 2022 London stations the WHO peak season is March–August. Apply **9.5534 + (1.4271 × annual mean)** to the weighted LAEI annual mean, server-side, so the coefficients can change there. The live panel still shows the annual mean until that change. Harlington (HRL) stays in the all-sites fit.
 
 **Decided (9 Oct 2026):**
 - RRs = WHO Europe **HRAPIE-2** (Nov 2025, [ISBN 9789289062633](https://www.who.int/europe/publications/i/item/9789289062633)), long-term per 10 µg/m³: PM₂.₅ **1.10** (1.06–1.13), PM₁₀ **1.08** (1.05–1.11, only when PM₂.₅ unavailable), NO₂ **1.05** (1.03–1.07), all natural mortality, List A. WHO 2021 figures kept on the page for reference. HRAPIE-2 does not state it replaces WHO 2021 CRFs; it updates HRAPIE 2013 using updated WHO-AQG reviews (Orellano 2024, Kasdagli 2024).
